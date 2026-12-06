@@ -13,3 +13,21 @@ DeepfakeBench/training/trainer/__pycache__/
 DeepfakeBench/training/utils/__pycache__/
 DeepfakeBench/zhiyuanyan/
 models--openai--clip-vit-large-patch14/*
+
+# datasets and face frames
+datasets/
+*.mp4
+*.avi
+*.zip
+*.png
+*.jpg
+*.mdb
+
+# model weights
+weights/
+*.pth
+*.pt
+*.ckpt
+
+# allow your own result plots
+!results/*.png
