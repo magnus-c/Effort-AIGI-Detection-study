@@ -1,219 +1,37 @@
-## Information
 
-Effort seems to bundle it's own version of DeepfakeBench, so some specific setup is needed.
+## How the code is organised
 
-## How to reproduce
+Everything is in one Kaggle notebook. The notebook clones the repo then writes the tool scripts into `harness/` of the cloned repo using `write_file(...)`. `full_run(**options)`  runs the pipeline.
 
-You will need to copy the `datasets` and `dataset_json` directory from your DFB installation. You can also use ln
+common.py holds helpers used by the scoring and training scripts. 
+config.sh holds paths and settings for the setup and linking steps.
+link_df40.py, check_frames.py are for the sanity check against paper  
+eval_export.py, make_ids.py, extract_faces.py, build_json.py, adapt.py are used in test 1 (zero shot transfer and training on raw CLIP)
+degrade.py, extract_faces.py, make_ids.py, build_json.py, eval_export.py, setup_baselines.py are used for test 2 (stress test)
+degrade.py, extract_faces.py, build_json.py, adapt.py, plot_curves.py are used for test 3 
+the final cell (full_run) does runs the pipline, analyze.py, plot_robustness.py, plot_curves.py are for organizing our results and bench_speed.py is for comparison for our results.
 
-```
-cd DeepfakeBench 
-ln -s /path/to/your/DeepfakeBench/datasets datasets
-ln -s /path/to/your/DeepfakeBench/preprocessing/dataset_json preprocessing/dataset_json
-```
+## Run
+As part of the usage agreements we are not allowed to upload the datasets publicly but they can be easily found online at:
+https://github.com/ondyari/faceforensics
+https://github.com/kaichenchai/DF40
+https://github.com/yuezunli/celeb-deepfakeforensics
+https://github.com/sever46/Effort-AIGI-Detection (for checkpoints and other stuff)
+we can also try to share it through kaggle if needed
 
-Then edit the file `DeepfakeBench/training/config/test_config.yaml` and `DeepfakeBench/training/config/train_config.yaml` and change the `dataset_json_folder` to your absolute path top the `dataset_json` directory
+(if you use our link: https://www.kaggle.com/code/maggysthep/notebookb723c7f494 you can run it without needing to upload any datasets)
+1. Kaggle notebook with a T4 GPU and Internet on. Attach the datasets `resources` (contains the effort checkpoint, Celeb-DF-v2,  DF40 _ff JSONs, and DF40 frames as a fallback if needed), 
+   `df40-test-extra` (df40 test frames and JSONS dont need fallback if the set is complete) and `updated-ff-data` (dowloaded from the ff++ repository). Names may change based on how you name your data. 
+2. Use the run all feature. 
+3. Results are written to `/kaggle/working/results` as (scores, logs, ids), it gets wiped when the session ends, so download the results first.
+history can be found on kaggle
 
-Their script `install.sh` broke my conda env, so I had to do this manually:
+## Results
 
-`python -m pip install loralib transformers`
 
-run the setup.sh to download and extract the base model. download the best checkpoint from the releases:
 
-[link](https://github.com/sever46/Effort-AIGI-Detection/releases/download/0.1/effort_ckpt_best.pth.tar.xz)
 
-extract the pth file. Then cd to the DeepfakeBench directory and run the following code:
+## Credits
 
-```
-python3 training/test.py \
-    --detector_path ./training/config/detector/effort_test32.yaml \
-    --test_dataset Celeb-DF-v2 DFDC DFDCP \
-    --weights_path "<WEIGHTS>"
-```
-
-replace the `<WEIGHTS>` with the extracted pth file path. This should reproduce the results.
-
----
-
-# Effort: Orthogonal Subspace Decomposition for Generalizable AI-Generated Image Detection ([Paper](https://arxiv.org/abs/2411.15633); [Checkpoints](https://drive.google.com/drive/folders/19kQwGDjF18uk78EnnypxxOLaG4Aa4v1h?usp=sharing))
-
-[![License: CC BY-NC 4.0](https://img.shields.io/badge/License-CC_BY--NC_4.0-brightgreen.svg)](https://creativecommons.org/licenses/by-nc/4.0/) ![Release .10](https://img.shields.io/badge/Release-1.0-brightgreen) ![PyTorch](https://img.shields.io/badge/PyTorch-1.11-brightgreen) ![Python](https://img.shields.io/badge/Python-3.7.2-brightgreen)
-
-> 🎉🎉🎉 **Our paper has been accepted by ICML 2025 Oral 🏆!**
-
-Welcome to our work **Effort**, for detecting AI-generated images (AIGIs).
-
-In this work, we propose: (1) a **very very easy and effective method** for generalization AIGI detection😀; and (2) a **novel analysis tool** for quantifying the "degree of model's overfitting"😊.
-
-
-The figure below provides a brief introduction to our method: our method can be **plug-and-play inserted** into *any* vit-based large models such as CLIP.
-
-<div align="center"> 
-</div>
-<div style="text-align:center;">
-  <img src="figs/effort_pipeline.png" style="max-width:60%;">
-</div>
-
-
-If you want to know a **very high-level code implementation of our method**, see below.
-
-```
-# 🟩 Perform SVD on the original weight
-U, S, Vh = torch.linalg.svd(module.weight.data, full_matrices=False)
-
-# 🟨 Keep top r singular components (main weight)
-U_r = U[:, :r]      # 🔵 Shape: (out_features, r)
-S_r = S[:r]         # 🔵 Shape: (r,)
-Vh_r = Vh[:r, :]    # 🔵 Shape: (r, in_features)
-
-# 🟪 Reconstruct the main weight (fixed)
-weight_main = U_r @ torch.diag(S_r) @ Vh_r
-
-# 🟥 Residual components (trainable)
-U_residual = U[:, r:]    # 🔵 Shape: (out_features, n - r)
-S_residual = S[r:]       # 🔵 Shape: (n - r,)
-Vh_residual = Vh[r:, :]  # 🔵 Shape: (n - r, in_features)
-```
-
-If you want to see **more method-specific implementation details**, please see the file [effort_implementation.py](https://github.com/YZY-stack/Effort-AIGI-Detection/blob/main/DeepfakeBench/training/detectors/effort_detector.py).
-
----
-
-
-The following two tables display the **part results** of our method on **both the (face) deepfake detection benchmark and the (natural) AIGI detection benchmark**. Please refer to our paper for more results.
-
-<div align="center"> 
-</div>
-<div style="text-align:center;">
-  <img src="figs/deepfake_tab1.png" style="max-width:50%;">
-</div>
-
-
-
-<div align="center"> 
-</div>
-<div style="text-align:center;">
-  <img src="figs/genimage_tab.png" style="max-width:50%;">
-</div>
-
----
-
-
-## ⏳ Quick Start (if you just want to do the *inference*)
-<a href="#top">[Back to top]</a>
-
-
-### 1. Installation
-Please run the following script to install the required libraries:
-
-```
-sh install.sh
-```
-
-### 2. Download checkpoints
-If you are a deepfake player, more interested in face deepfake detection:
-- The checkpoint of "CLIP-L14 + our Effort" **training on FaceForensics++** are released at [Google Drive](https://drive.google.com/file/d/1m4fyJecABU-Yk3bJ4b1WhUwQa0xCkMLI/view?usp=drive_link).
-
-If you are interested in detecting general AI-generated images, we provide two checkpoints that are trained on GenImage and Chameleon datasets, respectively:
-- The checkpoint of "CLIP-L14 + our Effort" **training on GenImage (sdv1.4)** are released at [Google Drive](https://drive.google.com/file/d/1UXf1hC9FC1yV93uKwXSkdtepsgpIAU9d/view?usp=sharing).
-- The checkpoint of "CLIP-L14 + our Effort" **training on Chameleon (sdv1.4)** are released at [Google Drive](https://drive.google.com/file/d/1GlJ1y4xmTdqV0FfIcyBwNNU6cQird9DR/view?usp=sharing).
-
-
-### 3. Run demo
-You can then infer **one image *or* one folder with several images** using the pretrained weights. 
-
-Specifically, run the following line:
-
-```
-cd DeepfakeBench/
-
-python3 training/demo.py --detector_config training/config/detector/effort.yaml --weights ./training/weights/{NAME_OF_THE_CKPT}.pth --image {IMAGE_PATH or IMAGE_FOLDER}
-```
-
-After running the above line, you can obtain the prediction results (fake probabilities) for each image. 
-
-
-Note, you are processing a **face image**, please add the ``--landmark_model ./preprocessing/shape_predictor_81_face_landmarks.dat`` to **extract the facial region** for inference, as our model (trained on face deepfakes) used this face extractor for processing faces.
-
-
----
-
-
-## 💻 Reproduction and Benchmarking Evaluation
-
-<a href="#top">[Back to top]</a>
-
-Since I am the creator and developer of [DeepfakeBench](https://github.com/SCLBD/DeepfakeBench), the **data, codebase, and benchmarking protocols are mainly used from it**. If you are a researcher in (face) deepfake detection, I highly recommend you try DeepfakeBench.
-
-If you want to **try other codebases, such as UnivFD**, we provide a folder `UniversalFakeDetect_Benchmark/` to reproduce and implement our method using its codebase. Using this codebase, you can then **reproduce the results of Table 2 of our manuscript**.
-
-Below, we provide the **detailed procedure to use DeepfakeBench to reproduce the results** of our paper, such as Table 1.
-
-
-### 1. Download datasets
-
-If you want to reproduce the results of each deepfake dataset, you can download the processed datasets (have already finished preprocessing such as frame extraction and face cropping) from [DeepfakeBench](https://github.com/SCLBD/DeepfakeBench). For evaluating more diverse fake methods (such as SimSwap, BlendFace, DeepFaceLab, etc), you are recommended to use the just-released [DF40 dataset](https://github.com/YZY-stack/DF40) (with 40 distinct forgery methods implemented).
-
-
-
-### 2. Preprocessing (**optional**)
-
-If you only want to use the processed data we provided, you can skip this step. 
-
-Otherwise, you need to use the following codes for doing **data preprocessing strictly following DeepfakeBench**.
-
-
-### 3. Rearrangement (**optional**)
-
-> "Rearrangment" here means that we need to **create a *JSON file* for each dataset for collecting all frames within different folders**. Please refer to **DeepfakeBench** and **DF40** for the provided JSON files for each dataset.
-
-After running the above line, you will obtain the JSON files for each dataset in the `./preprocessing/dataset_json` folder. The rearranged structure organizes the data in a hierarchical manner, grouping videos based on their labels and data splits (*i.e.,* train, test, validation). Each video is represented as a dictionary entry containing relevant metadata, including file paths, labels, compression levels (if applicable), *etc*. 
-
-
-
-### 4. Training
-
-First, you can run the following lines to train the model:
-- For multiple GPUs:
-```
-python3 -m torch.distributed.launch --nproc_per_node=4 training/train.py \
---detector_path ./training/config/detector/effort.yaml \
---train_dataset FaceForensics++ \
---test_dataset Celeb-DF-v2 \
---ddp
-```
-- For a single GPU:
-```
-python3 training/train.py \
---detector_path ./training/config/detector/effort.yaml \
---train_dataset FaceForensics++ \
---test_dataset Celeb-DF-v2 \
-```
-
-### 5. Testing
-
-Once you finish training, you can test the model on several deepfake datasets such as DF40.
-
-```
-python3 training/test.py \
---detector_path ./training/config/detector/effort.yaml \
---test_dataset simswap_ff blendface_ff uniface_ff fomm_ff deepfacelab \
---weights_path ./training/weights/{CKPT}.pth
-```
-Then, you can obtain similar evaluation results reported in our manuscript.
-
-
----
-
-## 📕 Citation
-If you find our work helpful to your research, please consider citing our paper as follows:
-```
-@article{yan2024effort,
-  title={Effort: Efficient Orthogonal Modeling for Generalizable AI-Generated Image Detection},
-  author={Yan, Zhiyuan and Wang, Jiangming and Wang, Zhendong and Jin, Peng and Zhang, Ke-Yue and Chen, Shen and Yao, Taiping and Ding, Shouhong and Wu, Baoyuan and Yuan, Li},
-  journal={arXiv preprint arXiv:2411.15633},
-  year={2024}
-}
-```
-
-
+Effort (Yan et al., ICML 2025, CC BY-NC 4.0), DeepfakeBench (Yan et al., NeurIPS 2023), FaceForensics++, DF40, Celeb-DF-v2 under their own
+terms. 
