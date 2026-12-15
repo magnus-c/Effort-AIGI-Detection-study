@@ -15,7 +15,6 @@ the final cell (full_run) does runs the pipline, analyze.py, plot_robustness.py,
 As part of the usage agreements we are not allowed to upload the datasets publicly but they can be easily found online at:
 https://github.com/ondyari/faceforensics
 https://github.com/kaichenchai/DF40
-https://github.com/yuezunli/celeb-deepfakeforensics
 https://github.com/sever46/Effort-AIGI-Detection (for checkpoints and other stuff)
 we can also try to share it through kaggle if needed
 
